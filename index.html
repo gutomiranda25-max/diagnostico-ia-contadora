@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico — Treinamento de IA para Contadora</title>
+<style>
+  :root {
+    --azul: #1f3a5f;
+    --azul-claro: #2f5d8f;
+    --verde: #1e8e5a;
+    --cinza-bg: #f4f7fb;
+    --cinza-borda: #d9e2ec;
+    --texto: #22303f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--cinza-bg);
+    color: var(--texto);
+    line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(135deg, var(--azul), var(--azul-claro));
+    color: #fff;
+    padding: 40px 24px;
+    text-align: center;
+  }
+  header h1 { font-size: 1.8rem; letter-spacing: .5px; }
+  header p { margin-top: 10px; opacity: .9; max-width: 720px; margin-left: auto; margin-right: auto; }
+  .badge {
+    display: inline-block; background: rgba(255,255,255,.2); padding: 6px 14px;
+    border-radius: 20px; font-size: .85rem; margin-bottom: 14px;
+  }
+  main { max-width: 860px; margin: -30px auto 60px; padding: 0 20px; }
+  .card {
+    background: #fff; border: 1px solid var(--cinza-borda); border-radius: 14px;
+    padding: 28px; margin-top: 24px; box-shadow: 0 4px 18px rgba(31,58,95,.06);
+  }
+  .card h2 {
+    font-size: 1.2rem; color: var(--azul); margin-bottom: 4px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .step {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--verde); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: .9rem; font-weight: 700; flex-shrink: 0;
+  }
+  .card .desc { color: #5a6b7a; font-size: .95rem; margin-bottom: 20px; }
+  .campo { margin-bottom: 22px; }
+  .campo label { display: block; font-weight: 600; margin-bottom: 6px; font-size: .98rem; }
+  .campo .hint { font-size: .85rem; color: #5a6b7a; margin-bottom: 6px; }
+  input[type=text], input[type=email], input[type=tel], select, textarea {
+    width: 100%; padding: 12px 14px; border: 1px solid var(--cinza-borda); border-radius: 10px;
+    font-size: 1rem; background: #fbfdff; transition: border .15s;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--azul-claro); }
+  textarea { resize: vertical; min-height: 90px; }
+  /* Escala de nível (ranges) */
+  .escala { margin-top: 8px; }
+  .escala input[type=range] { width: 100%; accent-color: var(--verde); }
+  .escala .rotulos {
+    display: flex; justify-content: space-between; font-size: .78rem; color: #5a6b7a; margin-top: 4px;
+  }
+  .valor-range {
+    font-weight: 700; color: var(--verde); float: right; font-size: .95rem;
+  }
+  /* Radio nível */
+  .nivel { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .nivel label {
+    flex: 1; min-width: 130px; text-align: center; padding: 12px 8px; cursor: pointer;
+    border: 2px solid var(--cinza-borda); border-radius: 10px; font-size: .92rem; font-weight: 500;
+    transition: all .15s; background: #fbfdff;
+  }
+  .nivel input { display: none; }
+  .nivel label:hover { border-color: var(--azul-claro); }
+  .nivel input:checked + label {
+    border-color: var(--verde); background: #e7f6ee; color: var(--verde); font-weight: 700;
+  }
+  .check-group label {
+    display: flex; align-items: center; gap: 10px; padding: 9px 4px; cursor: pointer;
+    border-bottom: 1px dashed #eef3f8; font-size: .96rem;
+  }
+  .check-group label:last-child { border-bottom: none; }
+  .check-group input { width: 18px; height: 18px; accent-color: var(--verde); }
+  .btn-enviar {
+    width: 100%; padding: 16px; background: var(--verde); color: #fff; border: none;
+    border-radius: 12px; font-size: 1.15rem; font-weight: 700; cursor: pointer; margin-top: 26px;
+    transition: background .15s, transform .05s;
+  }
+  .btn-enviar:hover { background: #177a4a; }
+  .btn-enviar:active { transform: scale(.99); }
+  .aviso {
+    background: #fff7e6; border: 1px solid #f3d9a4; color: #7a5b1e; padding: 14px 18px;
+    border-radius: 10px; font-size: .9rem; margin-top: 20px;
+  }
+  .obrigatorio { color: #d64545; }
+  footer { text-align: center; color: #7a8b9c; font-size: .82rem; padding: 20px; }
+  @media(max-width: 600px){ header h1{font-size:1.4rem;} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Avaliação de nível pré-aula</div>
+  <h1>Diagnóstico de Conhecimento em IA</h1>
+  <p>Este formulário me ajuda a entender seu nível atual em ferramentas de IA, prompts e automações, para montar um plano de aula de <strong>8 horas</strong> e slides personalizados para a sua rotina contábil.</p>
+</header>
+
+<main>
+  <!-- ATENÇÃO: substitua a URL abaixo pela URL da implantação do Apps Script -->
+  <form id="form-ia" onsubmit="return enviar(event)">
+
+    <!-- ===================== SEÇÃO 1 ===================== -->
+    <section class="card">
+      <h2><span class="step">1</span> Seus dados</h2>
+      <p class="desc">Para eu saber com quem estou trabalhando e personalizar os exemplos.</p>
+
+      <div class="campo">
+        <label for="nome">Nome completo <span class="obrigatorio">*</span></label>
+        <input type="text" id="nome" name="Nome" required>
+      </div>
+
+      <div class="campo">
+        <label for="email">E-mail <span class="obrigatorio">*</span></label>
+        <input type="email" id="email" name="Email" required>
+      </div>
+
+      <div class="campo">
+        <label for="whatsapp">WhatsApp</label>
+        <input type="tel" id="whatsapp" name="WhatsApp" placeholder="(00) 00000-0000">
+      </div>
+
+      <div class="campo">
+        <label for="experiencia">Há quanto tempo você atua como contadora? <span class="obrigatorio">*</span></label>
+        <select id="experiencia" name="Experiencia_Contabil" required>
+          <option value="">Selecione...</option>
+          <option>Menos de 2 anos</option>
+          <option>2 a 5 anos</option>
+          <option>5 a 10 anos</option>
+          <option>Mais de 10 anos</option>
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="foco">Qual a sua principal área de atuação? (pode escolher mais de uma)</label>
+        <div class="check-group">
+          <label><input type="checkbox" name="Area_Atuacao" value="Contabilidade geral"> Contabilidade geral / escrituração</label>
+          <label><input type="checkbox" name="Area_Atuacao" value="Tributacao"> Tributação / impostos</label>
+          <label><input type="checkbox" name="Area_Atuacao" value="Departamento pessoal"> Departamento pessoal / folha</label>
+          <label><input type="checkbox" name="Area_Atuacao" value="Consultoria"> Consultoria / planejamento</label>
+          <label><input type="checkbox" name="Area_Atuacao" value="Outra"> Outra (explique abaixo)</label>
+          <input type="text" id="foco" name="Area_Atuacao_Outra" placeholder="Se 'Outra', descreva aqui..." style="display:none">
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SEÇÃO 2 ===================== -->
+    <section class="card">
+      <h2><span class="step">2</span> Familiaridade com ferramentas de IA</h2>
+      <p class="desc">Marque seu nível atual em cada ferramenta. Seja honesto: isso define onde começamos na aula.</p>
+
+      <div class="campo">
+        <label for="uso-geral">Uso geral de IA (ChatGPT, Copilot, Gemini, etc.)</label>
+        <div class="nivel">
+          <input type="radio" name="Uso_Geral_IA" id="ug1" value="Nunca usei"><label for="ug1">Nunca usei</label>
+          <input type="radio" name="Uso_Geral_IA" id="ug2" value="Uso pouco"><label for="ug2">Uso pouco</label>
+          <input type="radio" name="Uso_Geral_IA" id="ug3" value="Uso com frequência"><label for="ug3">Uso com frequência</label>
+          <input type="radio" name="Uso_Geral_IA" id="ug4" value="Uso no dia a dia"><label for="ug4">Uso no dia a dia</label>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="ferramentas">Quais destas você já usa no trabalho? (marque todas que se aplicam)</label>
+        <div class="check-group">
+          <label><input type="checkbox" name="Ferramentas" value="ChatGPT"> ChatGPT</label>
+          <label><input type="checkbox" name="Ferramentas" value="Copilot"> Microsoft Copilot / Office</label>
+          <label><input type="checkbox" name="Ferramentas" value="Gemini"> Gemini (Google)</label>
+          <label><input type="checkbox" name="Ferramentas" value="Claude"> Claude</label>
+          <label><input type="checkbox" name="Ferramentas" value="Midjourney"> Geração de imagens (Midjourney/DALL·E)</label>
+          <label><input type="checkbox" name="Ferramentas" value="Nenhuma"> Nenhuma ainda</label>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="autoconf">Qual sua autoavaliação geral de conhecimento em IA? <span class="valor-range" id="val-ac"></span></label>
+        <div class="escala">
+          <input type="range" id="autoconf" name="Autoavaliacao_IA" min="0" max="10" value="3">
+          <div class="rotulos"><span>0 — Zona de partida</span><span>5 — Intermediário</span><span>10 — Avançado</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SEÇÃO 3 ===================== -->
+    <section class="card">
+      <h2><span class="step">3</span> Habilidades de prompting</h2>
+      <p class="desc">Prompts são as instruções que você dá à IA. Vamos ver seu nível na prática.</p>
+
+      <div class="campo">
+        <label for="prompt-nivel">Como você avalia sua habilidade de escrever bons prompts?</label>
+        <div class="nivel">
+          <input type="radio" name="Prompt_Nivel" id="pn1" value="Não sei por onde começar"><label for="pn1">Não sei por onde começar</label>
+          <input type="radio" name="Prompt_Nivel" id="pn2" value="Básico"><label for="pn2">Básico</label>
+          <input type="radio" name="Prompt_Nivel" id="pn3" value="Intermediário"><label for="pn3">Intermediário</label>
+          <input type="radio" name="Prompt_Nivel" id="pn4" value="Avançado"><label for="pn4">Avançado</label>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="prompt-exemplo">Escreva um exemplo de um prompt que você já usou ou gostaria de usar na contabilidade (mesmo que simples):</label>
+        <textarea id="prompt-exemplo" name="Prompt_Exemplo" placeholder="Ex.: 'Sou contadora. Me ajude a explicar a um cliente o que é Lucro Presumido em linguagem simples, com um exemplo prático.'"></textarea>
+      </div>
+
+      <div class="campo">
+        <label for="frustracao">O que mais te frustra quando você usa IA hoje? (ex.: respostas genéricas, erros de cálculo, demora)</label>
+        <textarea id="frustracao" name="Frustracao_IA"></textarea>
+      </div>
+    </section>
+
+    <!-- ===================== SEÇÃO 4 ===================== -->
+    <section class="card">
+      <h2><span class="step">4</span> Automações</h2>
+      <p class="desc">Automações conectam ferramentas e repetem tarefas sem você fazer manualmente.</p>
+
+      <div class="campo">
+        <label for="automacao-nivel">Seu nível em automação de tarefas (zaps, macros, integrações)?</label>
+        <div class="nivel">
+          <input type="radio" name="Automacao_Nivel" id="an1" value="Nunca automatei"><label for="an1">Nunca automatei</label>
+          <input type="radio" name="Automacao_Nivel" id="an2" value="Já tentei sozinha"><label for="an2">Já tentei sozinha</label>
+          <input type="radio" name="Automacao_Nivel" id="an3" value="Uso ferramentas prontas"><label for="an3">Uso ferramentas prontas</label>
+          <input type="radio" name="Automacao_Nivel" id="an4" value="Crio automações próprias"><label for="an4">Crio automações próprias</label>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="automacoes-uso">Quais destas ferramentas de automação você conhece ou usa?</label>
+        <div class="check-group">
+          <label><input type="checkbox" name="Automacoes" value="Zapier"> Zapier</label>
+          <label><input type="checkbox" name="Automacoes" value="Make"> Make (Integromat)</label>
+          <label><input type="checkbox" name="Automacoes" value="n8n"> n8n</label>
+          <label><input type="checkbox" name="Automacoes" value="PowerAutomate"> Power Automate</label>
+          <label><input type="checkbox" name="Automacoes" value="Excel_tabelas"> Tabelas dinâmicas / fórmulas no Excel</label>
+          <label><input type="checkbox" name="Automacoes" value="Nenhuma_auto"> Nenhuma</label>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="tarefas-repetitivas">Quais tarefas repetitivas você mais gostaria de automatizar no seu dia a dia contábil? (marque as principais)</label>
+        <div class="check-group">
+          <label><input type="checkbox" name="Tarefas_Automacao" value="Email clientes"> Responder e-mails de clientes</label>
+          <label><input type="checkbox" name="Tarefas_Automacao" value="Coleta docs"> Coletar/controlar documentos</label>
+          <label><input type="checkbox" name="Tarefas_Automacao" value="Planilhas"> Preencher planilhas e relatórios</label>
+          <label><input type="checkbox" name="Tarefas_Automacao" value="Relatorios"> Gerar relatórios gerenciais</label>
+          <label><input type="checkbox" name="Tarefas_Automacao" value="Conciliacao"> Conciliação bancária</label>
+          <label><input type="checkbox" name="Tarefas_Automacao" value="Orcamentos"> Fluxo de caixa / orçamentos</label>
+          <label><input type="checkbox" name="Tarefas_Automacao" value="WhatsApp"> Cadência no WhatsApp</label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SEÇÃO 5 ===================== -->
+    <section class="card">
+      <h2><span class="step">5</span> Ferramentas SaaS e produtividade</h2>
+      <p class="desc">Software como serviço que você pode aproveitar na prática.</p>
+
+      <div class="campo">
+        <label for="saas-nivel">Sua familiaridade com ferramentas SaaS (softwares online de assinatura)?</label>
+        <div class="nivel">
+          <input type="radio" name="SaaS_Nivel" id="sn1" value="Baixa"><label for="sn1">Baixa</label>
+          <input type="radio" name="SaaS_Nivel" id="sn2" value="Média"><label for="sn2">Média</label>
+          <input type="radio" name="SaaS_Nivel" id="sn3" value="Alta"><label for="sn3">Alta</label>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="saas-uso">Quais você já usa ou conhece?</label>
+        <div class="check-group">
+          <label><input type="checkbox" name="SaaS" value="Google Workspace"> Google Workspace (Docs, Sheets, Gmail)</label>
+          <label><input type="checkbox" name="SaaS" value="Notion"> Notion</label>
+          <label><input type="checkbox" name="SaaS" value="Trello"> Trello / Asana</label>
+          <label><input type="checkbox" name="SaaS" value="Canva"> Canva</label>
+          <label><input type="checkbox" name="SaaS" value="HubSpot"> HubSpot / CRM</label>
+          <label><input type="checkbox" name="SaaS" value="Slack"> Slack / Teams</label>
+          <label><input type="checkbox" name="SaaS" value="Contabil_scorpio"> Sistemas contábeis específicos</label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SEÇÃO 6 ===================== -->
+    <section class="card">
+      <h2><span class="step">6</span> Temas que você quer focar na mentoria</h2>
+      <p class="desc">Essas escolhas definem o peso de cada bloco nas 8 horas. Ordene do que mais importa para você.</p>
+
+      <div class="campo">
+        <label for="temas">Quais temas você quer priorizar na mentoria? (marque todos que deseja)</label>
+        <div class="check-group">
+          <label><input type="checkbox" name="Temas_Mentoria" value="Fundamentos de IA"> Fundamentos de IA — o que é, como funciona, limites e ética (dados do cliente)</label>
+          <label><input type="checkbox" name="Temas_Mentoria" value="Prompts para contabilidade"> Prompts práticos para a rotina contábil (relatórios, e-mails, análises)</label>
+          <label><input type="checkbox" name="Temas_Mentoria" value="Prompts avançados"> Prompts avançados — papéis, contexto, cadeias e refinamento</label>
+          <label><input type="checkbox" name="Temas_Mentoria" value="Automação de tarefas"> Automação de tarefas repetitivas (Zapier/Make/n8n) no escritório</label>
+          <label><input type="checkbox" name="Temas_Mentoria" value="IA em planilhas e relatórios"> IA em planilhas, Excel e geração de relatórios gerenciais</label>
+          <label><input type="checkbox" name="Temas_Mentoria" value="IA no atendimento a clientes"> IA no atendimento e relacionamento com clientes</label>
+          <label><input type="checkbox" name="Temas_Mentoria" value="SaaS e produtividade"> Domínio das ferramentas SaaS e produtividade pessoal</label>
+          <label><input type="checkbox" name="Temas_Mentoria" value="Segurança e dados"> Segurança, sigilo e boas práticas com dados de clientes na IA</label>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="tema-top1">Qual é o tema Nº 1 que você mais quer dominar ao final das 8 horas? (o foco central da mentoria)</label>
+        <select id="tema-top1" name="Tema_Principal_Mentoria">
+          <option value="">Selecione o tema principal...</option>
+          <option>Fundamentos de IA</option>
+          <option>Prompts práticos para a rotina contábil</option>
+          <option>Prompts avançados</option>
+          <option>Automação de tarefas</option>
+          <option>IA em planilhas e relatórios</option>
+          <option>IA no atendimento a clientes</option>
+          <option>SaaS e produtividade</option>
+          <option>Segurança e dados</option>
+        </select>
+      </div>
+
+      <div class="campo">
+        <label for="tema-foco">Se você pudesse levar apenas um aprendizado concreto da mentoria para aplicar amanhã no seu trabalho, qual seria?</label>
+        <textarea id="tema-foco" name="Resultado_Chave" placeholder="Ex.: 'Montar um relatório gerencial mensal de um cliente usando IA em menos de 1 hora.'"></textarea>
+      </div>
+    </section>
+
+    <!-- ===================== SEÇÃO 7 ===================== -->
+    <section class="card">
+      <h2><span class="step">7</span> Objetivos e expectativas da aula</h2>
+      <p class="desc">Vamos alinhar o que mais importa para você nas 8 horas.</p>
+
+      <div class="campo">
+        <label for="objetivos">Quais são seus 2 principais objetivos com essa aula?</label>
+        <textarea id="objetivos" name="Objetivos" placeholder="Ex.: 1) Usar IA para agilizar relatórios financeiros dos clientes. 2) Aprender a automatizar o envio de e-mails."></textarea>
+      </div>
+
+      <div class="campo">
+        <label for="prioridades">O que você quer aprender primeiro? (ordene sua prioridade)</label>
+        <div class="check-group">
+          <label><input type="checkbox" name="Prioridades" value="Fundamentos IA"> Fundamentos de IA e como funciona</label>
+          <label><input type="checkbox" name="Prioridades" value="Prompts avancados"> Prompts avançados para contabilidade</label>
+          <label><input type="checkbox" name="Prioridades" value="Automacoes reunioes"> Automações de tarefas rotineiras</label>
+          <label><input type="checkbox" name="Prioridades" value="IA planilhas"> IA aplicada a planilhas e relatórios</label>
+          <label><input type="checkbox" name="Prioridades" value="IA clientes"> IA no atendimento/relacionamento com clientes</label>
+          <label><input type="checkbox" name="Prioridades" value="Ferramentas SaaS"> Escolher/dominar ferramentas SaaS úteis</label>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="desafio-pratico">Descreva uma situação real do seu trabalho em que você gostaria de aplicar IA (ex.: gerar relatório mensal para um cliente, corrigir e-mails, organizar prazos).</label>
+        <textarea id="desafio-pratico" name="Desafio_Pratico"></textarea>
+      </div>
+
+      <div class="campo">
+        <label for="estilo">Como você prefere aprender?</label>
+        <div class="nivel">
+          <input type="radio" name="Estilo_Aprendizado" id="ea1" value="Exemplos práticos"><label for="ea1">Exemplos práticos</label>
+          <input type="radio" name="Estilo_Aprendizado" id="ea2" value="Teoria + prática"><label for="ea2">Teoria + prática</label>
+          <input type="radio" name="Estilo_Aprendizado" id="ea3" value="Mão na massa"><label for="ea3">Mão na massa</label>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SEÇÃO 8 ===================== -->
+    <section class="card">
+      <h2><span class="step">8</span> Preferências da aula</h2>
+
+      <div class="campo">
+        <label for="ritmo">Qual ritmo você prefere para a aula?</label>
+        <div class="nivel">
+          <input type="radio" name="Ritmo" id="rt1" value="Mais devagar, com pausas"><label for="rt1">Mais devagar, com pausas</label>
+          <input type="radio" name="Ritmo" id="rt2" value="Equilibrado"><label for="rt2">Equilibrado</label>
+          <input type="radio" name="Ritmo" id="rt3" value="Avançado, sem pausas"><label for="rt3">Avançado, sem pausas</label>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="comentarios">Algum comentário ou dúvida que queira deixar?</label>
+        <textarea id="comentarios" name="Comentarios"></textarea>
+      </div>
+
+      <button type="submit" class="btn-enviar">Enviar meu diagnóstico</button>
+
+      <div class="aviso">
+        💡 <strong>Dica:</strong> ao enviar, as respostas são salvas numa planilha no Google Drive. É com base nelas que o plano de aula e os slides personalizados serão montados.
+      </div>
+    </section>
+
+  </form>
+</main>
+
+<footer>Formulário de diagnóstico — Treinamento de IA para Contadora</footer>
+
+<script>
+  // Mostra o campo "Outra" quando marcado na área de atuação
+  const outraBox = document.querySelector('input[value="Outra"]');
+  const outraInput = document.getElementById('foco');
+  outraBox.addEventListener('change', () => {
+    outraInput.style.display = outraBox.checked ? 'block' : 'none';
+    if (outraBox.checked) outraInput.focus();
+  });
+
+  // Exibe o valor da autoavaliação em tempo real
+  const slider = document.getElementById('autoconf');
+  const val = document.getElementById('val-ac');
+  const atualiza = () => { val.textContent = slider.value + '/10'; };
+  slider.addEventListener('input', atualiza);
+  atualiza();
+
+  // ============================================================
+  // ENVIO DAS RESPOSTAS PARA O GOOGLE APPS SCRIPT
+  // TROQUE A URL ABAIXO pela URL da implantação do Apps Script
+  // (termina em /exec) depois que você a criar.
+  // ============================================================
+  const URL_APPS_SCRIPT = 'SUBSTITUA_PELA_URL_DO_APPS_SCRIPT';
+
+  function enviar(e) {
+    e.preventDefault();
+    const form = document.getElementById('form-ia');
+    const dados = {};
+    // Textos, selects, textareas e radios
+    form.querySelectorAll('input[type=text], input[type=email], input[type=tel], input[type=radio], select, textarea').forEach(campo => {
+      if (campo.type === 'radio') {
+        if (campo.checked) dados[campo.name] = campo.value;
+      } else if (campo.name) {
+        dados[campo.name] = campo.value;
+      }
+    });
+    // Checkboxes agrupados
+    const grupos = {};
+    form.querySelectorAll('input[type=checkbox]').forEach(cb => {
+      if (cb.checked) {
+        (grupos[cb.name] = grupos[cb.name] || []).push(cb.value);
+      }
+    });
+    Object.assign(dados, grupos);
+
+    const btn = form.querySelector('.btn-enviar');
+    const textoOriginal = btn.textContent;
+    btn.textContent = 'Enviando...';
+    btn.disabled = true;
+
+    fetch(URL_APPS_SCRIPT, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(dados)
+    })
+      .then(() => {
+        form.innerHTML = `
+          <div style="text-align:center;padding:40px 10px">
+            <div style="font-size:3rem">✅</div>
+            <h2 style="color:var(--verde);margin:10px 0">Diagnóstico enviado com sucesso!</h2>
+            <p style="color:#5a6b7a">Obrigada! Suas respostas foram salvas. Agora posso preparar o plano de aula de 8 horas personalizado para a sua rotina contábil.</p>
+          </div>`;
+      })
+      .catch(erro => {
+        btn.textContent = 'Erro ao enviar. Tente novamente.';
+        btn.disabled = false;
+        console.error(erro);
+      });
+    return false;
+  }
+</script>
+
+</body>
+</html>
